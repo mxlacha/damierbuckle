@@ -1,0 +1,55 @@
+{
+ "channel": "cosmosclips",
+ "generated": "2026-11-20 07:38",
+ "decision": "cosmosclips/cosmos_explained: trial, no settled videos yet",
+ "niches": [
+  {
+   "niche": "cosmosclips/cosmos_explained",
+   "status": "trial",
+   "strikes": 0,
+   "best_median": 0.0
+  }
+ ],
+ "by": {},
+ "correlations": {
+  "duration": {
+   "views": null,
+   "retention": null,
+   "engagement": null,
+   "rpm": null
+  },
+  "words": {
+   "views": null,
+   "retention": null,
+   "engagement": null,
+   "rpm": null
+  },
+  "speed": {
+   "views": null,
+   "retention": null,
+   "engagement": null,
+   "rpm": null
+  },
+  "hour": {
+   "views": null,
+   "retention": null,
+   "engagement": null,
+   "rpm": null
+  },
+  "title_len": {
+   "views": null,
+   "retention": null,
+   "engagement": null,
+   "rpm": null
+  },
+  "bg_speed": {
+   "views": null,
+   "retention": null,
+   "engagement": null,
+   "rpm": null
+  }
+ },
+ "top": [],
+ "bottom": [],
+ "videos": []
+}
