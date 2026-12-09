@@ -20,7 +20,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex San
 .bar{position:sticky;top:0;z-index:2;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .bar .w{display:flex;align-items:center;gap:12px;padding-block:10px;padding-bottom:10px}
 .seal{font:700 20px "Noto Serif SC",serif;background:var(--acc);color:#fff;width:36px;height:36px;display:grid;place-items:center;border-radius:6px}
-.lvl{flex:1;font-size:14px;color:var(--mut)}.lvl b{color:var(--ink)}
+#zm,#zp{padding:0 10px}.lvl{flex:1;font-size:14px;color:var(--mut)}.lvl b{color:var(--ink)}
 .meter{height:4px;background:var(--line);border-radius:2px;margin-top:4px;overflow:hidden}.meter i{display:block;height:100%;background:var(--acc)}
 button,.chip{font:600 15px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
 button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
@@ -29,7 +29,7 @@ button:focus-visible,textarea:focus-visible,input:focus-visible,.wd:focus-visibl
 h1{font:700 clamp(28px,6vw,40px)/1.15 "Noto Serif SC",serif;margin:28px 0 2px;text-wrap:balance}
 h2{font-size:13px;color:var(--mut);font-weight:600;margin:44px 0 12px}
 .sub{color:var(--mut);margin:0 0 20px}
-.txt{font:500 clamp(24px,5.4vw,29px)/2.35 "Noto Serif SC",serif;letter-spacing:.02em}
+.txt{font:500 calc(clamp(24px,5.4vw,29px)*var(--z,1))/2.35 "Noto Serif SC",serif;letter-spacing:.02em}
 .txt p{margin:0 0 .4em}
 .wd{cursor:pointer;border-radius:4px;padding:0 1px;-webkit-tap-highlight-color:transparent}
 .wd:hover{background:var(--soft)}
@@ -54,6 +54,7 @@ textarea{min-height:110px;resize:vertical}
 </style></head><body>
 <div class="bar"><div class="w"><div class="seal">读</div>
 <div class="lvl"><div>Level <b id="lv">1</b> · <b id="kn">0</b> words known · <span id="nx"></span></div><div class="meter"><i id="mt"></i></div></div>
+<button id="zm" title="Smaller text" aria-label="Smaller text">A−</button><button id="zp" title="Larger text" aria-label="Larger text">A+</button>
 <button id="pyall" aria-pressed="false" title="Pinyin on all words">拼</button></div></div>
 <main class="w">
 <section id="reader"></section>
@@ -167,10 +168,12 @@ $("tgo").onclick=async()=>{
 };
 $("tcl").onclick=()=>{$("tin").value="";$("tout").hidden=true};
 
+let z=+(ls.get("rd.z")||1);const setZ=v=>{z=Math.min(2,Math.max(.7,Math.round(v*10)/10));document.documentElement.style.setProperty("--z",z);ls.set("rd.z",z)};
+$("zm").onclick=()=>setZ(z-.1);$("zp").onclick=()=>setZ(z+.1);
 // --- boot
 const ss=ls.get("rd.state");if(ss&&Array.isArray(ss.known))S=ss;
 const addBase=()=>{S.known=[...new Set([...BASE,...S.known])]};addBase();
-lib=ls.get("rd.lib")||[];cur=lib[0]||null;bar();render();drawLib();
+lib=ls.get("rd.lib")||[];setZ(z);cur=lib[0]||null;bar();render();drawLib();
 if(window.claude){
   claude.use("sample").then(s=>{sample=s}).catch(()=>{});
   Promise.all([claude.use("db"),claude.use("user")]).then(async([d,u])=>{
