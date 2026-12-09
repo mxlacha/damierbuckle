@@ -74,7 +74,8 @@ textarea{min-height:110px;resize:vertical}
 </main>
 <script>
 {
-const BASE="你 好 我 你们 我们 他 她 他们 是 不 也 都 很 吗 呢 的 叫 姓 什么 名字 请 请问 问 老师 学生 先生 小姐 中国 美国 北京 纽约 英国 人 家 爸爸 妈妈 哥哥 姐姐 弟弟 妹妹 儿子 女儿 孩子 男 女 朋友 男朋友 女朋友 照片 这 那 这个 那个 个 有 没有 没 几 口 两 一 二 三 四 五 六 七 八 九 十 大 小 高 医生 律师 工作 做 和 今天 明天 今年 年 月 号 日 星期 生日 岁 多大 吃 饭 晚饭 菜 中国菜 喜欢 还是 可是 因为 所以 现在 点 半 刻 晚上 下午 怎么样 谢谢 认识 忙 太 了 打球 看 电视 电影 唱歌 跳舞 听 音乐 书 看书 周末 去 想 觉得 有意思 常常 外国 中文 英文 只 高兴 睡觉 找 别人 对 错 为什么 时候 天 同学 再见 好久不见 爱好".split(" ");
+const BASE="你 好 你好 我 你们 我们 他 她 他们 您 是 不 也 都 很 吗 呢 的 了 吧 叫 姓 贵姓 什么 名字 请 请问 问 问好 老师 学生 先生 小姐 大学生 同学 中国 美国 英国 北京 纽约 外国 中国人 美国人 人 家 爸爸 妈妈 哥哥 姐姐 弟弟 妹妹 大哥 大姐 儿子 女儿 孩子 男孩子 女孩子 男 女 朋友 男朋友 女朋友 别人 照片 这 那 这个 那个 这儿 那儿 哪儿 谁 个 口 有 没有 没 几 两 一 二 三 四 五 六 七 八 九 十 大 小 高 多 医生 律师 工作 做 和 中文 英文 今天 明天 昨天 今年 年 月 号 日 天 星期 周末 生日 岁 多大 现在 点 半 刻 晚上 下午 时候 有的时候 吃 饭 吃饭 晚饭 菜 中国菜 美国菜 喝 茶 咖啡 可乐 水 啤酒 杯 瓶 喜欢 爱好 还是 可是 因为 所以 怎么样 谢谢 不客气 对不起 再见 好久不见 认识 介绍 一下 高兴 漂亮 忙 太 很多 只 常常 去 来 回 回家 进 请进 快 坐 请坐 在 给 要 想 可以 觉得 意思 有意思 没有意思 对 不对 错 不错 找 睡觉 打球 看 看书 书 电视 电影 唱歌 跳舞 听 音乐 学校 图书馆 聊天 玩儿 一点儿 一起 才 事 算了 请客 王 李 白 张".split(" ");
+const NEXT="上午 空儿 节 上课 年级 考试 以后 练习 说 时间 问题 方便 办公室 等 帮 准备 但是 跟 懂 下个星期";
 const PRE=[["A day shopping","买东西"],["Ordering at a restaurant","吃饭"],["Meeting a new friend","认识朋友"],["My family","我的家"],["Weekend plans","周末"],["A birthday party","生日"],["Taking a taxi","坐车"],["At the doctor","看医生"],["The weather today","天气"],["A phone call","打电话"],["Going to class","上课"],["A lost cat","小猫"]];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
@@ -137,7 +138,7 @@ async function generate(topic){
   if(!sample){$("gst").textContent="Claude isn't available in this view yet. Open the page on claude.ai and try again.";return}
   const {n,len}=plan();
   const prompt=`Write a graded reading story in simplified Chinese for a beginner. Topic: ${topic}.
-About ${len} characters. Use ONLY words from this known list, plus exactly ${n} new everyday words (HSK 1-2) that fit the topic. Short, natural sentences; a little story arc. Names you may use: 小王, 小李, 小高, 小白.
+About ${len} characters. Use ONLY words from this known list, plus exactly ${n} new everyday words (HSK 1-2) that fit the topic; prefer new words from this upcoming course list when they fit: ${NEXT}. Short, natural sentences; a little story arc. Names you may use: 小王, 小李, 小高, 小白.
 Known: ${S.known.join(" ")}
 Return ONLY minified JSON, no prose:
 {"t":"Chinese title","en":"English title","new":["each new word"],"s":[{"w":[["word","pīnyīn with tone marks","short English gloss in context"],["。"]],"en":"English translation of the sentence"}]}
@@ -168,6 +169,7 @@ $("tcl").onclick=()=>{$("tin").value="";$("tout").hidden=true};
 
 // --- boot
 const ss=ls.get("rd.state");if(ss&&Array.isArray(ss.known))S=ss;
+const addBase=()=>{S.known=[...new Set([...BASE,...S.known])]};addBase();
 lib=ls.get("rd.lib")||[];cur=lib[0]||null;bar();render();drawLib();
 if(window.claude){
   claude.use("sample").then(s=>{sample=s}).catch(()=>{});
@@ -175,7 +177,7 @@ if(window.claude){
     if(!d||!u)return;uid=await u.id();db=d;
     const snap=await col().get();
     for(const doc of snap.docs){const v=doc.data();
-      if(v&&v.known){if(v.done>=S.done){S={known:[...v.known],done:v.done}}}
+      if(v&&v.known){if(v.done>=S.done){S={known:[...v.known],done:v.done};addBase()}}
       else if(v&&v.id)mergeLib([JSON.parse(JSON.stringify(v))]);}
     if(!snap.metadata?.fromCache){saveState();for(const s of lib)if(!snap.docs.some(d=>d.data().id===s.id))saveStory(s);}
     ls.set("rd.lib",lib);if(!cur)cur=lib[0]||null;bar();render();drawLib();
