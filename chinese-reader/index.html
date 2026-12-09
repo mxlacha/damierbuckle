@@ -154,7 +154,7 @@ Segment into words (not single characters). Punctuation is its own one-item arra
       s:j.s.map(s=>({en:String(s.en||""),w:(s.w||[]).map(w=>[String(w[0]??""),String(w[1]??""),String(w[2]??"")])}))};
     lib.unshift(cur);saveStory(cur);drawLib();render();$("gst").textContent="";$("topic").value="";
     scrollTo({top:0,behavior:"smooth"});
-  }catch(e){$("gst").textContent=e&&e.code==="rate_limited"?"Slow down a moment, then try again.":e&&e.code==="not_granted"?"Allow Claude access for this page to generate stories.":"That didn't come back right. Try again.";}
+  }catch(e){$("gst").textContent=e&&e.reason==="usage_limit"?"You've hit your Claude usage limit. Saved stories still work; new ones will be available when it resets.":e&&e.code==="rate_limited"?"Slow down a moment, then try again.":e&&e.code==="not_granted"?"Allow Claude access for this page to generate stories.":"That didn't come back right. Try again.";}
   btns.forEach(b=>b.disabled=false);
 }
 
@@ -163,7 +163,7 @@ $("tgo").onclick=async()=>{
   if(!sample){o.textContent="Claude isn't available in this view yet.";return}
   $("tgo").disabled=true;o.textContent="…";
   try{const r=await sample(`Translate this. If it is Chinese, give natural English. If it is English, give simplified Chinese with pinyin on the next line. Output only the translation.\n\n${t}`,{modelTier:"quick",onText:({text})=>{o.textContent=text}});o.textContent=r.text}
-  catch(e){o.textContent="Couldn't translate right now. Try again."}
+  catch(e){o.textContent=e&&e.reason==="usage_limit"?"You've hit your Claude usage limit; try again after it resets.":"Couldn't translate right now. Try again."}
   $("tgo").disabled=false;
 };
 $("tcl").onclick=()=>{$("tin").value="";$("tout").hidden=true};
