@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>读 Reader</title>
+<meta name="claude:search" content="A minimal graded Chinese reader. Generate short beginner stories from a prompt or pick a classic everyday scene, scroll through large characters, and tap a word to cycle pinyin and English. Includes a quick paste-and-translate box. Like a graded reader or extensive-reading app.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@500;700&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+/* VOICE quiet, bookish, unhurried
+   IDEA a printed graded reader: one page of large characters, a seal-red mark for new words
+   PICTURE the story itself, set large, is the page
+   COLOUR paper white / ink, one cinnabar accent; night: ink ground, warm white text
+   TYPE Noto Serif SC for Chinese, IBM Plex Sans for UI
+   LAYOUT single 680px column: bar, reader, new story, library, translate */
+:root{color-scheme:light dark;--bg:light-dark(#fdfdfb,#121314);--ink:light-dark(#17191c,#ecebe6);--mut:light-dark(#6b6f75,#979a9f);
+--line:light-dark(#e6e4df,#2a2c2f);--card:light-dark(#fff,#1a1b1d);--acc:light-dark(#c8372d,#ef7a6c);--soft:light-dark(#fbeceA,#2d1c1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+.w{max-width:680px;margin:0 auto;padding:0 18px 80px}
+.bar{position:sticky;top:0;z-index:2;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.bar .w{display:flex;align-items:center;gap:12px;padding-block:10px;padding-bottom:10px}
+.seal{font:700 20px "Noto Serif SC",serif;background:var(--acc);color:#fff;width:36px;height:36px;display:grid;place-items:center;border-radius:6px}
+.lvl{flex:1;font-size:14px;color:var(--mut)}.lvl b{color:var(--ink)}
+.meter{height:4px;background:var(--line);border-radius:2px;margin-top:4px;overflow:hidden}.meter i{display:block;height:100%;background:var(--acc)}
+button,.chip{font:600 15px "IBM Plex Sans",sans-serif;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button.pri{background:var(--acc);border-color:var(--acc);color:#fff}
+button:disabled{opacity:.5;cursor:wait}
+button:focus-visible,textarea:focus-visible,input:focus-visible,.wd:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1{font:700 clamp(28px,6vw,40px)/1.15 "Noto Serif SC",serif;margin:28px 0 2px;text-wrap:balance}
+h2{font-size:13px;color:var(--mut);font-weight:600;margin:44px 0 12px}
+.sub{color:var(--mut);margin:0 0 20px}
+.txt{font:500 clamp(24px,5.4vw,29px)/2.35 "Noto Serif SC",serif;letter-spacing:.02em}
+.txt p{margin:0 0 .4em}
+.wd{cursor:pointer;border-radius:4px;padding:0 1px;-webkit-tap-highlight-color:transparent}
+.wd:hover{background:var(--soft)}
+.wd.new{text-decoration:underline dotted var(--acc) 2px;text-underline-offset:7px}
+.wd[data-m="1"],.wd[data-m="2"]{color:var(--acc)}
+rt{font:400 13px "IBM Plex Sans",sans-serif;color:var(--acc);letter-spacing:0;ruby-align:center}
+.pu{cursor:pointer}
+.tr{display:block;font:400 16px/1.5 "IBM Plex Sans",sans-serif;color:var(--mut);margin:-.2em 0 .6em;padding-left:10px;border-left:2px solid var(--acc)}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin:24px 0 0}
+.empty{color:var(--mut);border:1px dashed var(--line);border-radius:12px;padding:28px;text-align:center}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{font-weight:400;display:inline-flex;align-items:center;gap:6px}.chip span{font-family:"Noto Serif SC",serif;color:var(--mut)}
+.row{display:flex;gap:8px;margin-top:12px}.row input{flex:1}
+input,textarea{font:16px "IBM Plex Sans","Noto Serif SC",sans-serif;width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink)}
+textarea{min-height:110px;resize:vertical}
+.out{white-space:pre-wrap;margin-top:12px;padding:14px;border-radius:10px;background:var(--card);border:1px solid var(--line);font-family:"IBM Plex Sans","Noto Serif SC",sans-serif}
+.lib{list-style:none;padding:0;margin:0}.lib li{border-top:1px solid var(--line)}
+.lib button{all:unset;box-sizing:border-box;display:flex;gap:10px;width:100%;padding:12px 2px;cursor:pointer;align-items:baseline}
+.lib b{font:600 18px "Noto Serif SC",serif}.lib small{color:var(--mut);flex:1}.lib em{font-style:normal;color:var(--acc);font-size:13px}
+.st{color:var(--mut);font-size:14px;margin-top:8px;min-height:1.5em}
+.hint{font-size:13px;color:var(--mut)}
+</style></head><body>
+<div class="bar"><div class="w"><div class="seal">读</div>
+<div class="lvl"><div>Level <b id="lv">1</b> · <b id="kn">0</b> words known · <span id="nx"></span></div><div class="meter"><i id="mt"></i></div></div>
+<button id="pyall" aria-pressed="false" title="Pinyin on all words">拼</button></div></div>
+<main class="w">
+<section id="reader"></section>
+
+<h2>New story</h2>
+<div class="chips" id="presets"></div>
+<form class="row" id="gen"><input id="topic" placeholder="Or describe one: my cat gets lost…" autocomplete="off"><button class="pri" id="go">Write</button></form>
+<div class="st" id="gst"></div>
+
+<h2>Library</h2>
+<ul class="lib" id="lib"></ul>
+
+<h2>Quick translate</h2>
+<textarea id="tin" placeholder="Paste Chinese (or English) here"></textarea>
+<div class="row"><button class="pri" id="tgo">Translate</button><button id="tcl">Clear</button></div>
+<div class="out" id="tout" hidden></div>
+<p class="hint">Tap a word: pinyin → English → back. Tap 。to see the sentence in English. Dotted words are new.</p>
+</main>
+<script>
+{
+const BASE="你 好 我 你们 我们 他 她 他们 是 不 也 都 很 吗 呢 的 叫 姓 什么 名字 请 请问 问 老师 学生 先生 小姐 中国 美国 北京 纽约 英国 人 家 爸爸 妈妈 哥哥 姐姐 弟弟 妹妹 儿子 女儿 孩子 男 女 朋友 男朋友 女朋友 照片 这 那 这个 那个 个 有 没有 没 几 口 两 一 二 三 四 五 六 七 八 九 十 大 小 高 医生 律师 工作 做 和 今天 明天 今年 年 月 号 日 星期 生日 岁 多大 吃 饭 晚饭 菜 中国菜 喜欢 还是 可是 因为 所以 现在 点 半 刻 晚上 下午 怎么样 谢谢 认识 忙 太 了 打球 看 电视 电影 唱歌 跳舞 听 音乐 书 看书 周末 去 想 觉得 有意思 常常 外国 中文 英文 只 高兴 睡觉 找 别人 对 错 为什么 时候 天 同学 再见 好久不见 爱好".split(" ");
+const PRE=[["A day shopping","买东西"],["Ordering at a restaurant","吃饭"],["Meeting a new friend","认识朋友"],["My family","我的家"],["Weekend plans","周末"],["A birthday party","生日"],["Taking a taxi","坐车"],["At the doctor","看医生"],["The weather today","天气"],["A phone call","打电话"],["Going to class","上课"],["A lost cat","小猫"]];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");
+const isHan=s=>/[一-鿿]/.test(s);
+let S={known:BASE.slice(),done:0}, lib=[], cur=null, pyAll=false, db=null, uid=null, sample=null;
+
+// --- storage: localStorage now, db (per-person, all your devices) when it arrives
+const ls={get:k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const col=()=>db.collection("data/users/"+uid);
+function saveState(){ls.set("rd.state",S);if(db)col().doc("state").set(S).catch(()=>{});}
+function saveStory(s){ls.set("rd.lib",lib);if(db)col().doc(s.id).set(s).catch(()=>{});}
+function mergeLib(arr){const m=new Map(lib.map(s=>[s.id,s]));for(const s of arr)if(s&&s.id){const o=m.get(s.id);m.set(s.id,o&&o.read&&!s.read?o:s)}lib=[...m.values()].sort((a,b)=>b.ts-a.ts);}
+
+// --- difficulty curve: slow and steady
+const plan=()=>{const L=S.done;return{n:Math.min(2+Math.floor(L/4),6),len:Math.min(90+L*10,380)}};
+
+function bar(){$("lv").textContent=1+Math.floor(S.done/3);$("kn").textContent=S.known.length;
+  const r=S.done%3;$("nx").textContent=(3-r)+" to next";$("mt").style.width=(r/3*100)+"%";}
+
+function render(){
+  const R=$("reader");
+  if(!cur){R.innerHTML=`<h1>读一读</h1><p class="sub">Pick a scene below or describe one, and a story at your level appears here.</p><div class="empty">No story open yet.</div>`;return}
+  const nw=new Set(cur.new||[]);
+  const body=cur.s.map((s,i)=>"<p>"+s.w.map(w=>{
+    if(!isHan(w[0]))return `<span class="pu" data-s="${i}">${esc(w[0])}</span>`;
+    const m=pyAll?1:0;
+    return `<ruby class="wd${nw.has(w[0])?" new":""}" tabindex="0" data-m="${m}" data-py="${esc(w[1])}" data-en="${esc(w[2])}">${esc(w[0])}<rt>${m?esc(w[1]):""}</rt></ruby>`;
+  }).join("")+`<span class="tr" id="tr${i}" hidden>${esc(s.en)}</span></p>`).join("");
+  R.innerHTML=`<h1>${esc(cur.t)}</h1><p class="sub">${esc(cur.en)}${cur.new?.length?" · new: "+esc(cur.new.join("、")):""}</p>
+  <div class="txt" lang="zh-CN">${body}</div>
+  <div class="tools">${cur.read?`<button disabled>Read ✓</button>`:`<button class="pri" id="done">Finished reading</button>`}<button id="alltr">Show all English</button></div>`;
+}
+
+$("reader").addEventListener("click",e=>{
+  const w=e.target.closest(".wd");
+  if(w){const m=(+w.dataset.m+1)%3;w.dataset.m=m;w.querySelector("rt").textContent=m===1?w.dataset.py:m===2?w.dataset.en:"";return}
+  const p=e.target.closest(".pu");if(p){const t=$("tr"+p.dataset.s);t.hidden=!t.hidden;return}
+  if(e.target.id==="alltr"){const t=[...document.querySelectorAll(".tr")],h=t.some(x=>x.hidden);t.forEach(x=>x.hidden=!h);e.target.textContent=h?"Hide English":"Show all English";return}
+  if(e.target.id==="done"){finish();}
+});
+$("reader").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.classList.contains("wd"))e.target.click()});
+$("pyall").onclick=()=>{pyAll=!pyAll;$("pyall").setAttribute("aria-pressed",pyAll);$("pyall").classList.toggle("pri",pyAll);render()};
+
+function finish(){
+  const k=new Set(S.known);
+  for(const s of cur.s)for(const w of s.w)if(isHan(w[0]))k.add(w[0]);
+  S.known=[...k];S.done++;cur.read=true;saveState();saveStory(cur);bar();render();drawLib();
+}
+
+function drawLib(){
+  $("lib").innerHTML=lib.length?lib.map(s=>`<li><button data-id="${esc(s.id)}"><b>${esc(s.t)}</b><small>${esc(s.en)}</small>${s.read?"<em>read</em>":""}</button></li>`).join(""):`<li class="hint" style="padding:12px 0">Stories you generate are kept here.</li>`;
+}
+$("lib").onclick=e=>{const b=e.target.closest("button");if(!b)return;cur=lib.find(s=>s.id===b.dataset.id);render();scrollTo({top:0,behavior:"smooth"})};
+
+$("presets").innerHTML=PRE.map((p,i)=>`<button class="chip" data-i="${i}">${esc(p[0])} <span>${esc(p[1])}</span></button>`).join("");
+$("presets").onclick=e=>{const b=e.target.closest("button");if(b)generate(PRE[b.dataset.i][0])};
+$("gen").onsubmit=e=>{e.preventDefault();const t=$("topic").value.trim();if(t)generate(t)};
+
+async function generate(topic){
+  if(!sample){$("gst").textContent="Claude isn't available in this view yet. Open the page on claude.ai and try again.";return}
+  const {n,len}=plan();
+  const prompt=`Write a graded reading story in simplified Chinese for a beginner. Topic: ${topic}.
+About ${len} characters. Use ONLY words from this known list, plus exactly ${n} new everyday words (HSK 1-2) that fit the topic. Short, natural sentences; a little story arc. Names you may use: 小王, 小李, 小高, 小白.
+Known: ${S.known.join(" ")}
+Return ONLY minified JSON, no prose:
+{"t":"Chinese title","en":"English title","new":["each new word"],"s":[{"w":[["word","pīnyīn with tone marks","short English gloss in context"],["。"]],"en":"English translation of the sentence"}]}
+Segment into words (not single characters). Punctuation is its own one-item array.`;
+  const btns=[...document.querySelectorAll("#presets button,#go")];btns.forEach(b=>b.disabled=true);
+  $("gst").textContent="Writing…";
+  try{
+    const r=await sample(prompt,{modelTier:"default",onText:({text})=>{$("gst").textContent="Writing… "+text.length+" chars"}});
+    const t=r.text,j=JSON.parse(t.slice(t.indexOf("{"),t.lastIndexOf("}")+1));
+    if(!Array.isArray(j.s))throw new Error("bad");
+    cur={id:"s"+Date.now(),ts:Date.now(),topic,t:String(j.t||topic),en:String(j.en||topic),new:(j.new||[]).map(String),
+      s:j.s.map(s=>({en:String(s.en||""),w:(s.w||[]).map(w=>[String(w[0]??""),String(w[1]??""),String(w[2]??"")])}))};
+    lib.unshift(cur);saveStory(cur);drawLib();render();$("gst").textContent="";$("topic").value="";
+    scrollTo({top:0,behavior:"smooth"});
+  }catch(e){$("gst").textContent=e&&e.code==="rate_limited"?"Slow down a moment, then try again.":e&&e.code==="not_granted"?"Allow Claude access for this page to generate stories.":"That didn't come back right. Try again.";}
+  btns.forEach(b=>b.disabled=false);
+}
+
+$("tgo").onclick=async()=>{
+  const t=$("tin").value.trim();if(!t)return;const o=$("tout");o.hidden=false;
+  if(!sample){o.textContent="Claude isn't available in this view yet.";return}
+  $("tgo").disabled=true;o.textContent="…";
+  try{const r=await sample(`Translate this. If it is Chinese, give natural English. If it is English, give simplified Chinese with pinyin on the next line. Output only the translation.\n\n${t}`,{modelTier:"quick",onText:({text})=>{o.textContent=text}});o.textContent=r.text}
+  catch(e){o.textContent="Couldn't translate right now. Try again."}
+  $("tgo").disabled=false;
+};
+$("tcl").onclick=()=>{$("tin").value="";$("tout").hidden=true};
+
+// --- boot
+const ss=ls.get("rd.state");if(ss&&Array.isArray(ss.known))S=ss;
+lib=ls.get("rd.lib")||[];cur=lib[0]||null;bar();render();drawLib();
+if(window.claude){
+  claude.use("sample").then(s=>{sample=s}).catch(()=>{});
+  Promise.all([claude.use("db"),claude.use("user")]).then(async([d,u])=>{
+    if(!d||!u)return;uid=await u.id();db=d;
+    const snap=await col().get();
+    for(const doc of snap.docs){const v=doc.data();
+      if(v&&v.known){if(v.done>=S.done){S={known:[...v.known],done:v.done}}}
+      else if(v&&v.id)mergeLib([JSON.parse(JSON.stringify(v))]);}
+    if(!snap.metadata?.fromCache){saveState();for(const s of lib)if(!snap.docs.some(d=>d.data().id===s.id))saveStory(s);}
+    ls.set("rd.lib",lib);if(!cur)cur=lib[0]||null;bar();render();drawLib();
+  }).catch(()=>{});
+}
+}
+</script>
+</body></html>
